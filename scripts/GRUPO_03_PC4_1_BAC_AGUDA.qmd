@@ -1,0 +1,378 @@
+---
+title: "PC4-1: Análisis de agrupamiento de pacientes con BAC aguda"
+author: "Grupo 03"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+
+# Integrantes
+
+1. HEMSY ILA ESPINAL SANTOS
+2. LUY MIGUEL HUAMAN ORE
+3. MARIA EVA CALDERON MORON
+
+---
+
+# 1. Instalación y carga de paquetes
+
+Se cargan los paquetes necesarios para importar, organizar, analizar y visualizar los datos.
+```{r}
+library(tidyverse)
+library(gtsummary)
+library(broom)
+library(knitr)
+library(caret)
+library(here)
+library(rio)
+library(factoextra)
+library(ggplot2)
+```
+
+# 2. Importación y estructura de la base de datos
+
+Se importa la base `bac_aguda.csv` y se revisa su estructura general para conocer el número de observaciones, las variables disponibles y los primeros registros.
+
+```{r}
+bac_aguda <- import(here("bac_aguda.csv"))
+
+# Dimensiones de la base
+dim(bac_aguda)
+
+# Nombres de las variables
+names(bac_aguda)
+
+# Estructura de las variables
+str(bac_aguda)
+
+# Resumen estadístico
+summary(bac_aguda)
+
+# Primeras observaciones
+head(bac_aguda)
+```
+
+**Interpretación:** La revisión inicial permite conocer la cantidad de registros y variables, identificar los tipos de datos y observar sus principales características. Esta etapa ayuda a comprobar que la base se haya importado correctamente antes de realizar los análisis.
+
+## 2.1. Distribución de variables categóricas
+
+```{r}
+# Distribución por sexo
+table(bac_aguda$sexo, useNA = "ifany")
+
+# Distribución por raza
+table(bac_aguda$raza, useNA = "ifany")
+
+# Distribución por diagnóstico
+table(
+  bac_aguda$meningitis_bacteriana_aguda,
+  useNA = "ifany"
+)
+
+# Distribución del conjunto
+table(bac_aguda$conjunto, useNA = "ifany")
+```
+
+**Interpretación:** Las tablas de frecuencia muestran cómo se distribuyen los registros en las categorías de sexo, raza, diagnóstico y conjunto. Permiten describir la composición de la base antes de seleccionar las variables que se utilizarán en el agrupamiento.
+
+# 3. Preparación de los datos numéricos
+
+Para el análisis de conglomerados se utilizan variables numéricas relacionadas con características clínicas y resultados de laboratorio. Se excluyen las variables categóricas, temporales y de identificación, así como la variable de diagnóstico, que no se empleará para construir los grupos.
+
+```{r}
+bac_aguda_1 <- bac_aguda |>
+  select(
+    -año,
+    -mes,
+    -raza,
+    -sexo,
+    -tinción_gram,
+    -cultivo_lcr,
+    -cultivo_sangre,
+    -conjunto,
+    -meningitis_bacteriana_aguda
+  ) |>
+  column_to_rownames("numero_caso")
+
+# Revisar la nueva base
+glimpse(bac_aguda_1)
+dim(bac_aguda_1)
+head(bac_aguda_1)
+```
+
+**Interpretación:** Se conservan las variables numéricas que describen a los pacientes y que servirán para calcular las distancias. Se excluye el diagnóstico para que no determine directamente la formación de los conglomerados.
+
+## 3.1. Revisión de datos faltantes
+
+```{r}
+# Cantidad de datos faltantes por variable
+colSums(is.na(bac_aguda_1))
+
+# Porcentaje de datos faltantes
+round(colMeans(is.na(bac_aguda_1)) * 100, 2)
+
+# Total de datos faltantes
+sum(is.na(bac_aguda_1))
+```
+
+**Interpretación:** Se identifica cuántos valores faltantes existen en cada variable y qué porcentaje representan. Esta revisión es necesaria porque los cálculos de distancias y agrupamiento requieren observaciones con información disponible en las variables seleccionadas.
+
+## 3.2. Identificación y selección de observaciones completas
+
+```{r}
+# Número de pacientes con datos completos
+sum(complete.cases(bac_aguda_1))
+
+# Número de pacientes con datos incompletos
+sum(!complete.cases(bac_aguda_1))
+
+# Porcentaje de pacientes con datos completos
+round(mean(complete.cases(bac_aguda_1)) * 100, 2)
+```
+
+**Interpretación:** Se cuantifican los pacientes que tienen información completa y aquellos que presentan al menos un dato faltante. Para continuar con el análisis se seleccionan los casos completos.
+
+```{r}
+# Preparación de la base con datos completos
+bac_aguda_completa <- bac_aguda_1[
+  complete.cases(bac_aguda_1),
+]
+
+# Verificar dimensiones y primeros registros
+dim(bac_aguda_completa)
+head(bac_aguda_completa)
+```
+
+**Interpretación:** La base resultante contiene las observaciones completas en las variables seleccionadas. Esta será la información utilizada para calcular las distancias y realizar el agrupamiento.
+
+## 3.3. Estandarización de variables
+
+```{r}
+bac_aguda_escalado <- scale(bac_aguda_completa)
+
+# Visualizar los datos estandarizados
+head(bac_aguda_escalado)
+```
+
+**Interpretación:** La estandarización coloca las variables en escalas comparables, con media cercana a cero y desviación estándar cercana a uno. Esto evita que las variables con valores numéricos grandes tengan una influencia desproporcionada en el cálculo de distancias.
+
+# 4. Análisis de distancias y agrupamiento jerárquico
+
+## 4.1. Cálculo de distancias euclidianas
+
+```{r}
+dist_bac_aguda <- dist(
+  bac_aguda_escalado,
+  method = "euclidean"
+)
+
+# Visualizar las primeras distancias
+head(as.matrix(dist_bac_aguda)[, 1:6])
+```
+
+**Interpretación:** La distancia euclidiana cuantifica la diferencia entre los perfiles de dos pacientes. Una distancia menor indica mayor similitud entre sus valores; una distancia mayor indica que sus características numéricas son más diferentes.
+
+## 4.2. Mapa de calor de las distancias
+
+```{r}
+fviz_dist(dist_bac_aguda)
+```
+
+**Interpretación:** El mapa de calor permite observar de manera visual las similitudes y diferencias entre los pacientes. Los patrones de color pueden sugerir agrupaciones, aunque deben complementarse con los métodos de conglomerados.
+
+## 4.3. Agrupamiento jerárquico mediante Ward
+
+```{r}
+dist_link_bac_aguda <- hclust(
+  d = dist_bac_aguda,
+  method = "ward.D2"
+)
+```
+
+**Interpretación:** El método de Ward forma grupos buscando minimizar el aumento de la variabilidad interna al unir conglomerados. Se utiliza la matriz de distancias calculada previamente para organizar jerárquicamente las observaciones.
+
+## 4.4. Dendrograma
+
+```{r}
+fviz_dend(
+  dist_link_bac_aguda,
+  cex = 0.7
+)
+```
+
+**Interpretación:** El dendrograma representa las uniones sucesivas entre pacientes y grupos según sus distancias. Las ramas que se unen a menor altura representan observaciones más similares; las uniones a mayor altura indican mayor diferencia.
+
+## 4.5. Visualización de tres grupos
+
+```{r}
+fviz_dend(
+  dist_link_bac_aguda,
+  k = 3,
+  cex = 0.5,
+  k_colors = c("#2E9FDF", "#E7B800", "#FC4E07"),
+  color_labels_by_k = TRUE,
+  rect = TRUE
+)
+```
+
+**Interpretación:** Se visualiza una partición del dendrograma en tres grupos. Los colores y rectángulos permiten distinguir los conglomerados y observar cómo se distribuyen las observaciones según el método jerárquico.
+
+# 5. Agrupamiento mediante K-means
+
+## 5.1. Aplicación del algoritmo K-means
+
+Se fija una semilla para facilitar la reproducibilidad del análisis. Se solicita al algoritmo formar tres grupos y se utilizan 25 inicializaciones para buscar una solución con menor variabilidad interna.
+
+```{r}
+set.seed(123)
+
+km_res <- kmeans(
+  bac_aguda_escalado,
+  centers = 3,
+  nstart = 25
+)
+
+# Mostrar resultados del agrupamiento
+km_res
+```
+
+**Interpretación:** El resultado muestra el tamaño de cada clúster, los centros de los grupos y la asignación de cada paciente. El tamaño indica cuántos pacientes pertenecen a cada grupo. Los centros resumen el perfil promedio de las variables estandarizadas en cada clúster.
+
+## 5.2. Tamaño de los clústeres
+
+```{r}
+data.frame(
+  Cluster = seq_along(km_res$size),
+  Numero_de_pacientes = as.vector(km_res$size)
+)
+```
+
+**Interpretación:** Esta tabla permite comparar cuántos pacientes fueron asignados a cada uno de los tres grupos e identificar si los clústeres tienen tamaños similares o si alguno concentra más observaciones.
+
+# 6. Análisis de componentes principales (PCA)
+
+El análisis de componentes principales permite representar un conjunto de variables mediante nuevas dimensiones que resumen parte de la variabilidad de los datos.
+
+## 6.1. Aplicación del PCA
+
+```{r}
+pca_res <- prcomp(
+  bac_aguda_escalado,
+  center = FALSE,
+  scale. = FALSE
+)
+
+# Resumen de componentes principales
+summary(pca_res)
+```
+
+**Interpretación:** El resumen presenta la desviación estándar, la proporción de varianza explicada por cada componente y la proporción acumulada. Los primeros componentes permiten resumir parte de la información de las variables originales. La varianza acumulada indica cuánta variabilidad se conserva al utilizar los componentes seleccionados.
+
+## 6.2. Preparación de los datos para el gráfico PCA
+
+```{r}
+# Conservar los dos primeros componentes
+pca_datos <- as.data.frame(pca_res$x[, 1:2])
+
+# Agregar el grupo asignado por K-means
+pca_datos$cluster <- factor(km_res$cluster)
+
+# Revisar los primeros registros
+head(pca_datos)
+```
+
+**Interpretación:** Se conservan las coordenadas de cada paciente en los dos primeros componentes principales y se incorpora el grupo asignado por K-means. Esto permite representar en un gráfico la distribución de los pacientes según sus clústeres.
+
+## 6.3. Visualización de los clústeres mediante PCA
+
+```{r}
+ggplot(
+  pca_datos,
+  aes(
+    x = PC1,
+    y = PC2,
+    color = cluster
+  )
+) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(
+    title = "Agrupamiento de pacientes con K-means",
+    subtitle = "Visualización mediante componentes principales",
+    x = "Componente principal 1",
+    y = "Componente principal 2",
+    color = "Clúster"
+  ) +
+  theme_minimal()
+```
+
+**Interpretación:** Cada punto representa un paciente y cada color identifica el clúster al que fue asignado. Los puntos cercanos presentan perfiles más parecidos en la representación de los componentes principales. La separación entre los colores permite observar visualmente el grado de diferenciación de los grupos en estas dos dimensiones.
+
+# 7. Comparación de los promedios por clúster
+
+## 7.1. Incorporación del grupo a la base de datos
+
+```{r}
+bac_aguda_resultados <- bac_aguda_completa
+
+bac_aguda_resultados$cluster <- factor(km_res$cluster)
+
+# Revisar la cantidad de pacientes por grupo
+table(bac_aguda_resultados$cluster)
+```
+
+**Interpretación:** Se incorpora a cada paciente una variable denominada `cluster`, que identifica el grupo asignado por K-means. Así se pueden comparar las características originales de los pacientes según el grupo al que pertenecen.
+
+## 7.2. Cálculo de los promedios
+
+```{r}
+promedios_clusters <- aggregate(
+  . ~ cluster,
+  data = bac_aguda_resultados,
+  FUN = function(x) mean(x, na.rm = TRUE)
+)
+
+knitr::kable(
+  promedios_clusters,
+  digits = 2,
+  caption = "Promedios de las variables por clúster"
+)
+```
+
+**Interpretación:** La tabla presenta el promedio de cada variable numérica en los tres clústeres. La comparación permite identificar qué características tienen promedios más altos o más bajos en cada grupo y describir las diferencias entre sus perfiles.
+
+## 7.3. Exportación de los resultados
+
+```{r}
+write.csv(
+  promedios_clusters,
+  "promedios_clusters.csv",
+  row.names = FALSE
+)
+```
+
+**Interpretación:** Se guarda la tabla de promedios en un archivo CSV para facilitar su revisión, utilización en Excel y presentación como parte de los resultados.
+
+# 8. Visualización de los clústeres con factoextra
+
+```{r}
+fviz_cluster(
+  km_res,
+  data = bac_aguda_escalado,
+  palette = c("#2E9FDF", "#E7B800", "#FC4E07"),
+  ellipse.type = "euclid",
+  repel = TRUE,
+  ggtheme = theme_minimal()
+)
+```
+
+**Interpretación:** El gráfico representa los grupos obtenidos mediante K-means en una proyección de menor dimensión. Los colores distinguen los tres clústeres y las elipses ayudan a visualizar la distribución de las observaciones. La proximidad o separación de los grupos permite apreciar sus similitudes y diferencias en esta representación.
+
+# 9. Conclusiones
+
+El análisis permitió preparar la base de datos de BAC aguda, revisar los valores faltantes, seleccionar las observaciones completas y estandarizar las variables numéricas. Posteriormente, se calcularon distancias euclidianas y se aplicó el agrupamiento jerárquico mediante el método de Ward.
+
+A continuación, se utilizó K-means para formar tres clústeres y se aplicó el análisis de componentes principales para representar visualmente la distribución de los pacientes. Finalmente, se calcularon los promedios de las variables por grupo para facilitar la comparación de sus características.
+
+Los clústeres representan grupos de pacientes con perfiles numéricos semejantes según las variables incluidas en el análisis. La interpretación clínica de las diferencias debe realizarse a partir de los valores observados en las tablas y del contexto del estudio. El agrupamiento es una técnica exploratoria: por sí solo no establece diagnósticos ni relaciones causales.
