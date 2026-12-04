@@ -19,6 +19,23 @@ Análisis de las características epidemiológicas y clínicas de la bronquitis 
 - RStudio.
 - Lenguaje de programación R.
 - Paquetes estadísticos y gráficos de R.
+- 
+# Gráficos estadísticos de diabetes mellitus
+
+Esta carpeta contiene los gráficos elaborados mediante RStudio durante el análisis estadístico de diabetes mellitus.
+
+## 1. Glucosa según diabetes
+
+![Glucosa según diabetes](glucosa_segun_diabetes.png)
+
+## 2. Histograma del IMC
+
+![Histograma del IMC](histograma_imc.png)
+
+## 3. Histograma de insulina
+
+![Histograma de insulina](histograma_insulina.png)
+
 
 ## Propósito
 Visualizar e interpretar los resultados obtenidos mediante el análisis estadístico, facilitando la identificación de patrones y características clínicas y epidemiológicas de la bronquitis aguda.
