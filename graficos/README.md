@@ -27,22 +27,8 @@ Análisis de las características epidemiológicas y clínicas de la bronquitis 
 
 Representaciones gráficas del análisis estadístico de bronquitis aguda en adultos.
 
-## 1. Distribución de pacientes según sexo
-
 ![Distribución según sexo](distribucion_pacientes_sexo.png)
-
-## 2. Frecuencia de pacientes según grupos de edad
 
 ![Frecuencia por edad](frecuencia_pacientes_grupos_edad.png)
 
-## 3. Proporción de pacientes con fiebre
-
 ![Proporción de pacientes con fiebre](proporcion_pacientes_con_fiebre.png)
-
-## Propósito
-
-Visualizar las características epidemiológicas y clínicas de los pacientes adultos con bronquitis aguda.
-
-## Consideraciones
-
-Los gráficos presentados utilizan datos ficticios de ejemplo y no representan resultados reales.
