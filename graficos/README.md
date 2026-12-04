@@ -20,25 +20,29 @@ Análisis de las características epidemiológicas y clínicas de la bronquitis 
 - Lenguaje de programación R.
 - Paquetes estadísticos y gráficos de R.
 - 
-# Gráficos estadísticos de diabetes mellitus
 
-Esta carpeta contiene los gráficos elaborados mediante RStudio durante el análisis estadístico de diabetes mellitus.
+# Gráficos estadísticos: Bronquitis Aguda
 
-## 1. Glucosa según diabetes
+## Descripción
 
-![Glucosa según diabetes](glucosa_segun_diabetes.png)
+Representaciones gráficas del análisis estadístico de bronquitis aguda en adultos.
 
-## 2. Histograma del IMC
+## 1. Distribución de pacientes según sexo
 
-![Histograma del IMC](histograma_imc.png)
+![Distribución según sexo](distribucion_pacientes_sexo.png)
 
-## 3. Histograma de insulina
+## 2. Frecuencia de pacientes según grupos de edad
 
-![Histograma de insulina](histograma_insulina.png)
+![Frecuencia por edad](frecuencia_pacientes_grupos_edad.png)
 
+## 3. Proporción de pacientes con fiebre
+
+![Proporción de pacientes con fiebre](proporcion_pacientes_con_fiebre.png)
 
 ## Propósito
-Visualizar e interpretar los resultados obtenidos mediante el análisis estadístico, facilitando la identificación de patrones y características clínicas y epidemiológicas de la bronquitis aguda.
+
+Visualizar las características epidemiológicas y clínicas de los pacientes adultos con bronquitis aguda.
 
 ## Consideraciones
-Los gráficos se elaborarán a partir de los datos disponibles y se presentarán con títulos, etiquetas y fuentes correspondientes.
+
+Los gráficos presentados utilizan datos ficticios de ejemplo y no representan resultados reales.
